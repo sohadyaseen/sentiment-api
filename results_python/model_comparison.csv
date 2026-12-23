@@ -1,0 +1,10 @@
+﻿stage,model_name,feature_config,accuracy,macro_f1,weighted_f1,training_seconds
+المرحلة 2: تحسين الخصائص والنموذج,Enhanced TF-IDF + Calibrated Linear SVM (C=0.4),"Enhanced CleanText + Word(1-2, 20k) + Char(3-5, 30k)",0.691451,0.6937,0.692507,7.523
+المرحلة 2: تحسين الخصائص والنموذج,Enhanced TF-IDF + Logistic Regression (C=1.0),"Enhanced CleanText + Word(1-2, 20k) + Char(3-5, 30k)",0.688377,0.691082,0.689932,12.998
+المرحلة 2: تحسين الخصائص والنموذج,Enhanced TF-IDF + Logistic Regression (C=1.5),"Enhanced CleanText + Word(1-2, 20k) + Char(3-5, 30k)",0.686455,0.689003,0.687882,13.131
+المرحلة 2: تحسين الخصائص والنموذج,Enhanced TF-IDF + Naive Bayes (alpha=0.5),"Enhanced CleanText + Word(1-2, 20k) + Char(3-5, 30k)",0.64342,0.646835,0.645468,0.142
+المرحلة 2: ضبط معاملات المهمة 2,"Tuned Linear SVM (Task2, C=0.3)",Task 2 TF-IDF (1000 features),0.586936,0.58288,0.586072,1.088
+المرحلة 1: خط الأساس (خصائص المهمة 2),Linear SVM (LinearSVC C=1.0),Task 2 TF-IDF (1000 features),0.586744,0.582745,0.5859,1.22
+المرحلة 2: ضبط معاملات المهمة 2,"Tuned Logistic Regression (Task2, C=2.0)",Task 2 TF-IDF (1000 features),0.585399,0.581339,0.584794,9.301
+المرحلة 1: خط الأساس (خصائص المهمة 2),Logistic Regression (MaxEnt C=1.0),Task 2 TF-IDF (1000 features),0.585014,0.5808,0.584301,21.637
+المرحلة 1: خط الأساس (خصائص المهمة 2),Naive Bayes (MultinomialNB),Task 2 TF-IDF (1000 features),0.562536,0.550562,0.556015,0.625

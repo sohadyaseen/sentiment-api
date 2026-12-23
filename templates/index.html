@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محلل المشاعر | Sentiment Analysis</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --card: #111827;
+      --soft: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; background: var(--card); border-left: 1px solid var(--border);
+      padding: 24px 16px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .brand { font-size: 18px; font-weight: 700; margin-bottom: 14px; padding: 0 8px; }
+    .nav-btn {
+      border: 0; background: transparent; color: var(--text); padding: 12px 14px;
+      border-radius: 10px; text-align: right; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .nav-btn.active, .nav-btn:hover { background: var(--soft); color: var(--primary); }
+    .main { flex: 1; padding: 28px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; margin-bottom: 18px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+    }
+    textarea, input {
+      width: 100%; background: var(--soft); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; font-size: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .btn {
+      background: var(--primary); color: #fff; border: 0; border-radius: 12px;
+      padding: 12px 18px; font-size: 15px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 12px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--soft); color: var(--text); border: 1px solid var(--border); width: auto; margin-top: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .stat { background: var(--soft); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; font-weight: 600; }
+    .pos { background: #ecfdf5 !important; border-color: #86efac !important; color: #15803d !important; }
+    .neg { background: #fef2f2 !important; border-color: #fca5a5 !important; color: #b91c1c !important; }
+    .neu { background: #fefce8 !important; border-color: #fde047 !important; color: #a16207 !important; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 12px; border-bottom: 1px solid var(--border); text-align: right; font-size: 13.5px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">محلل المشاعر</div>
+    <button class="nav-btn active" onclick="showPage('analyze', this)">تحليل النص</button>
+    <button class="nav-btn" onclick="showPage('history', this)">سجل التحليلات</button>
+    <button class="nav-btn" onclick="showPage('stats', this)">لوحة الإحصائيات</button>
+    <button class="nav-btn" onclick="showPage('settings', this)">الإعدادات</button>
+  </aside>
+
+  <main class="main">
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2 style="margin:0;">محلل المشاعر بالذكاء الاصطناعي</h2>
+          <div class="muted">واجهة ويب متصلة بخادم Flask</div>
+        </div>
+        <div id="statusBadge" class="muted">● جاهز: http://127.0.0.1:5000</div>
+      </div>
+    </div>
+
+    <section id="analyze" class="page active">
+      <div class="card">
+        <label for="txtInput"><b>أدخلي النص المراد تحليله:</b></label>
+        <textarea id="txtInput" oninput="updateCount()" placeholder="اكتبي جملة عربية أو إنجليزية..."></textarea>
+        <div id="charCount" class="muted" style="margin-top:6px;">0 حرف</div>
+        <button id="btnAnalyze" class="btn" onclick="analyzeText()">تحليل المشاعر</button>
+      </div>
+
+      <div class="card">
+        <b>نتائج التحليل</b>
+        <div id="txtEcho" class="stat" style="text-align:right; margin-top:10px; font-weight:400;">--</div>
+        <div class="grid-3">
+          <div id="cardSentiment" class="stat">المشاعر: --</div>
+          <div id="cardConfidence" class="stat">نسبة الثقة: --</div>
+          <div id="cardProbs" class="stat">إيجابي: -- | محايد: -- | سلبي: --</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="history" class="page">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <b>سجل التحليلات</b>
+          <button class="btn btn-secondary" onclick="clearHistory()">مسح السجل</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>النص</th><th>النتيجة</th><th>الثقة</th><th>الوقت</th></tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="stats" class="page">
+      <div class="card">
+        <b>ملخص الإحصائيات</b>
+        <div class="grid-3">
+          <div id="statPos" class="stat pos">إيجابي: 0</div>
+          <div id="statNeu" class="stat neu">محايد: 0</div>
+          <div id="statNeg" class="stat neg">سلبي: 0</div>
+        </div>
+        <div id="statAvg" class="stat" style="margin-top:12px;">متوسط الثقة: 0%</div>
+      </div>
+    </section>
+
+    <section id="settings" class="page">
+      <div class="card">
+        <b>إعدادات السيرفر والمظهر</b>
+        <div style="margin-top:12px;">
+          <label for="apiUrl">رابط سيرفر Flask</label>
+          <input id="apiUrl" value="http://127.0.0.1:5000" />
+        </div>
+        <div class="row-between" style="margin-top:14px;">
+          <button class="btn btn-secondary" onclick="saveSettings()">حفظ الرابط</button>
+          <button class="btn btn-secondary" onclick="toggleDark()">تبديل الوضع الفاتح / الداكن</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "sentiment_history_v1";
+    const URL_KEY = "sentiment_api_url_v1";
+
+    function getBaseUrl() {
+      return (localStorage.getItem(URL_KEY) || "http://127.0.0.1:5000").replace(/\/+$/, "");
+    }
+
+    function showPage(id, btn) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (id === "history") renderHistory();
+      if (id === "stats") renderStats();
+    }
+
+    function updateCount() {
+      document.getElementById("charCount").textContent = `${document.getElementById("txtInput").value.length} حرف`;
+    }
+
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveHistoryItem(item) {
+      const list = loadHistory();
+      list.unshift(item);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
+    }
+
+    function clearHistory() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      renderStats();
+    }
+
+    function renderHistory() {
+      const list = loadHistory();
+      const body = document.getElementById("historyBody");
+      body.innerHTML = list.length ? "" : `<tr><td colspan="4" class="muted">لا توجد تحليلات محفوظة بعد.</td></tr>`;
+      for (const r of list) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${r.text}</td><td>${r.sentimentAr} (${r.sentiment})</td><td>${(r.confidence * 100).toFixed(1)}%</td><td>${r.time}</td>`;
+        body.appendChild(tr);
+      }
+    }
+
+    function renderStats() {
+      const list = loadHistory();
+      let pos = 0, neu = 0, neg = 0, sumConf = 0;
+      for (const r of list) {
+        const s = (r.sentiment || "").toLowerCase();
+        if (s.includes("pos")) pos++;
+        else if (s.includes("neg")) neg++;
+        else neu++;
+        sumConf += Number(r.confidence || 0);
+      }
+      document.getElementById("statPos").textContent = `إيجابي: ${pos}`;
+      document.getElementById("statNeu").textContent = `محايد: ${neu}`;
+      document.getElementById("statNeg").textContent = `سلبي: ${neg}`;
+      const avg = list.length ? ((sumConf / list.length) * 100).toFixed(1) : "0.0";
+      document.getElementById("statAvg").textContent = `متوسط الثقة: ${avg}% (${list.length} تحليل)`;
+    }
+
+    function saveSettings() {
+      const val = document.getElementById("apiUrl").value.trim() || "http://127.0.0.1:5000";
+      localStorage.setItem(URL_KEY, val);
+      document.getElementById("statusBadge").textContent = `● جاهز: ${val}`;
+      alert("تم حفظ رابط السيرفر.");
+    }
+
+    function toggleDark() {
+      document.body.classList.toggle("dark");
+    }
+
+    async function analyzeText() {
+      const text = document.getElementById("txtInput").value.trim();
+      if (!text) return alert("الرجاء إدخال نص أولاً.");
+
+      const btn = document.getElementById("btnAnalyze");
+      const status = document.getElementById("statusBadge");
+      btn.disabled = true;
+      btn.textContent = "جاري التحليل...";
+      status.textContent = "● جاري الاتصال بالسيرفر...";
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/predict`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        const sentiment = data.sentiment || "neutral";
+        const sentimentAr = data.sentiment_ar || sentiment;
+        const confidence = Number(data.confidence || 0);
+        const probs = data.probabilities || {};
+
+        document.getElementById("txtEcho").textContent = data.text || text;
+
+        const cardS = document.getElementById("cardSentiment");
+        cardS.className = "stat";
+        const sLower = sentiment.toLowerCase();
+        if (sLower.includes("pos")) cardS.classList.add("pos");
+        else if (sLower.includes("neg")) cardS.classList.add("neg");
+        else cardS.classList.add("neu");
+
+        cardS.textContent = `المشاعر: ${sentimentAr} (${sentiment})`;
+        document.getElementById("cardConfidence").textContent = `نسبة الثقة: ${(confidence * 100).toFixed(1)}%`;
+        document.getElementById("cardProbs").textContent =
+          `إيجابي: ${((probs.positive || 0) * 100).toFixed(1)}% | محايد: ${((probs.neutral || 0) * 100).toFixed(1)}% | سلبي: ${((probs.negative || 0) * 100).toFixed(1)}%`;
+
+        saveHistoryItem({
+          text: data.text || text,
+          sentiment,
+          sentimentAr,
+          confidence,
+          time: new Date().toLocaleTimeString("ar-JO", { hour: "2-digit", minute: "2-digit" })
+        });
+
+        status.textContent = "● متصل وتم التحليل بنجاح";
+      } catch (err) {
+        status.textContent = "● فشل الاتصال بالسيرفر";
+        alert("تأكدي من تشغيل Flask ومن مسار /predict.\n" + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "تحليل المشاعر";
+      }
+    }
+
+    document.getElementById("apiUrl").value = getBaseUrl();
+    document.getElementById("statusBadge").textContent = `● جاهز: ${getBaseUrl()}`;
+  </script>
+</body>
+</html>

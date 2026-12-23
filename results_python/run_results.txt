@@ -1,0 +1,25 @@
+﻿==========================================================================
+   المهمة الثالثة: نموذج تحليل المشاعر (Python / scikit-learn)
+==========================================================================
+أفضل نموذج أساسي (على خصائص المهمة 2): Linear SVM (LinearSVC C=1.0)
+  Validation Accuracy: 58.67% | Macro-F1: 58.27%
+أفضل نموذج بعد التحسين: Enhanced TF-IDF + Calibrated Linear SVM (C=0.4)
+  Validation Accuracy: 69.15% | Macro-F1: 69.37%
+مقدار التحسن: +10.47% في الدقة | +11.10% في Macro-F1
+
+التقييم النهائي المستقل على بيانات الاختبار (Test = 5,206):
+  Accuracy    : 69.36%
+  Macro-F1    : 69.61%
+  Weighted-F1 : 69.42%
+
+أداء كل فئة:
+  * negative | Support: 1546 | Precision: 71.50% | Recall: 66.04% | F1: 68.66%
+  * neutral  | Support: 1930 | Precision: 61.93% | Recall: 65.65% | F1: 63.73%
+  * positive | Support: 1730 | Precision: 76.39% | Recall: 76.47% | F1: 76.43%
+
+أمثلة تنبؤ على جمل جديدة:
+  - "I absolutely love this app, the design is awesome and super fast!" -> POSITIVE (negative: 1.0% | neutral: 10.7% | positive: 88.3%)
+  - "This service is terrible, nothing works and I hate waiting for support." -> NEGATIVE (negative: 85.9% | neutral: 13.7% | positive: 0.4%)
+  - "I am going to the store later today to buy some groceries." -> NEUTRAL (negative: 19.8% | neutral: 72.2% | positive: 8.0%)
+  - "The movie was not good at all, very disappointing." -> NEGATIVE (negative: 85.4% | neutral: 14.0% | positive: 0.6%)
+  - "Thanks for the quick update, everything works great now!" -> POSITIVE (negative: 0.7% | neutral: 13.8% | positive: 85.6%)

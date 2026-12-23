@@ -1,0 +1,4 @@
+﻿,predicted_negative,predicted_neutral,predicted_positive
+actual_negative,1021,437,88
+actual_neutral,342,1267,321
+actual_positive,65,342,1323
