@@ -1,0 +1,13 @@
+﻿{
+    "cleaned_text":  "i love this product",
+    "confidence":  0.9005,
+    "label":  2,
+    "probabilities":  {
+                          "negative":  0.0391,
+                          "neutral":  0.0604,
+                          "positive":  0.9005
+                      },
+    "sentiment":  "positive",
+    "sentiment_ar":  "Ø¥ÙØ¬Ø§Ø¨Ù",
+    "text":  "I love this product"
+}
