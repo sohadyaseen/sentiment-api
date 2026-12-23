@@ -80,7 +80,7 @@
           <h2 style="margin:0;">محلل المشاعر بالذكاء الاصطناعي</h2>
           <div class="muted">واجهة ويب متصلة بخادم Flask</div>
         </div>
-        <div id="statusBadge" class="muted">● جاهز: http://127.0.0.1:5000</div>
+        <div id="statusBadge" class="muted">● جاهز: https://sentiment-api-1-bas5.onrender.com</div>
       </div>
     </div>
 
@@ -135,7 +135,7 @@
         <b>إعدادات السيرفر والمظهر</b>
         <div style="margin-top:12px;">
           <label for="apiUrl">رابط سيرفر Flask</label>
-          <input id="apiUrl" value="http://127.0.0.1:5000" />
+          <input id="apiUrl" value="https://sentiment-api-1-bas5.onrender.com" />
         </div>
         <div class="row-between" style="margin-top:14px;">
           <button class="btn btn-secondary" onclick="saveSettings()">حفظ الرابط</button>
@@ -150,7 +150,7 @@
     const URL_KEY = "sentiment_api_url_v1";
 
     function getBaseUrl() {
-      return (localStorage.getItem(URL_KEY) || "http://127.0.0.1:5000").replace(/\/+$/, "");
+      return (localStorage.getItem(URL_KEY) || "https://sentiment-api-1-bas5.onrender.com").replace(/\/+$/, "");
     }
 
     function showPage(id, btn) {
@@ -212,7 +212,7 @@
     }
 
     function saveSettings() {
-      const val = document.getElementById("apiUrl").value.trim() || "http://127.0.0.1:5000";
+      const val = document.getElementById("apiUrl").value.trim() || "https://sentiment-api-1-bas5.onrender.com";
       localStorage.setItem(URL_KEY, val);
       document.getElementById("statusBadge").textContent = `● جاهز: ${val}`;
       alert("تم حفظ رابط السيرفر.");
