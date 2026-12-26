@@ -1,4 +1,3 @@
-
 # -*- coding: utf-8 -*-
 
 """
@@ -145,54 +144,47 @@ def predict_one(raw_text):
 # =====================================
 
 def translate_text(text, source_lang, target_lang):
-
     if source_lang == target_lang:
         return text, "identity"
 
     try:
-
         query = urllib.parse.urlencode({
             "client": "gtx",
             "sl": source_lang,
             "tl": target_lang,
             "dt": "t",
-            "q": text
+            "q": text,
         })
-
-        url = (
-            "https://translate.googleapis.com/"
-            "translate_a/single?" + query
-        )
-
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0"
-            }
-        )
-
-        with urllib.request.urlopen(
-            req, timeout=5
-        ) as response:
-
-            payload = json.loads(
-                response.read().decode("utf-8")
-            )
-
+        url = "https://translate.googleapis.com/translate_a/single?" + query
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=6) as response:
+            payload = json.loads(response.read().decode("utf-8"))
         translated = "".join(
-            part[0]
-            for part in payload[0]
-            if part and part[0]
-        )
+            part[0] for part in payload[0] if part and part[0]
+        ).strip()
+        if translated:
+            return translated, "google_gtx"
+    except Exception as exc:
+        app.logger.warning("google_gtx failed: %s", exc)
 
-        if translated.strip():
-            return translated.strip(), "google_gtx"
-
-    except Exception:
-        pass
+    try:
+        query = urllib.parse.urlencode({
+            "q": text,
+            "langpair": f"{source_lang}|{target_lang}",
+        })
+        url = "https://api.mymemory.translated.net/get?" + query
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        translated = (
+            (payload.get("responseData") or {}).get("translatedText") or ""
+        ).strip()
+        if translated and translated.lower() != text.lower():
+            return translated, "mymemory"
+    except Exception as exc:
+        app.logger.warning("mymemory failed: %s", exc)
 
     return text, "offline_fallback"
-
 
 # =====================================
 # Health check
