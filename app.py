@@ -144,10 +144,86 @@ def predict_one(raw_text):
 # Translation function
 # =====================================
 
+import os
+import re
+
+ARABIC_LEXICON_MAP = {
+    "سيء": "bad",
+    "سيئ": "bad",
+    "سيئة": "bad",
+    "سيء جدا": "very bad",
+    "سيئ جدا": "very bad",
+    "ممتاز": "excellent",
+    "ممتاز جدا": "very excellent",
+    "ممتازة": "excellent",
+    "جيد": "good",
+    "جيد جدا": "very good",
+    "جيدة": "good",
+    "رائع": "great",
+    "رائعة": "great",
+    "جميل": "nice",
+    "جميلة": "nice",
+    "رهيب": "awesome",
+    "فظيع": "terrible",
+    "مقرف": "disgusting",
+    "محبط": "disappointing",
+    "عادي": "okay",
+    "متوسط": "average",
+    "انصح به": "recommended",
+    "أنصح به": "recommended",
+    "لا انصح به": "not recommended",
+    "لا أنصح به": "not recommended",
+}
+
+
+def _offline_arabic_translate(text):
+    normalized = re.sub(r"\s+", " ", text.strip())
+    if normalized in ARABIC_LEXICON_MAP:
+        return ARABIC_LEXICON_MAP[normalized]
+
+    tokens = re.findall(r"[\u0600-\u06FF]+|[^\s\u0600-\u06FF]+", normalized)
+    mapped = []
+    for tok in tokens:
+        if tok in ARABIC_LEXICON_MAP:
+            mapped.append(ARABIC_LEXICON_MAP[tok])
+        else:
+            mapped.append(tok)
+    translated = " ".join(mapped).strip()
+    return translated if translated != normalized else ""
+
+
 def translate_text(text, source_lang, target_lang):
     if source_lang == target_lang:
         return text, "identity"
 
+    # 1) Optional official/custom endpoint via Render Environment Variables
+    custom_url = (os.environ.get("TRANSLATE_API_URL") or "").strip()
+    if custom_url:
+        try:
+            payload_req = json.dumps({
+                "q": text,
+                "source": source_lang,
+                "target": target_lang,
+                "format": "text",
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                custom_url,
+                data=payload_req,
+                headers={
+                    "Content-Type": "application/json",
+                    "User-Agent": "Mozilla/5.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            translated = (payload.get("translatedText") or "").strip()
+            if translated:
+                return translated, "custom_api"
+        except Exception as exc:
+            app.logger.warning("custom_api failed: %s", exc)
+
+    # 2) Google GTX
     try:
         query = urllib.parse.urlencode({
             "client": "gtx",
@@ -158,7 +234,7 @@ def translate_text(text, source_lang, target_lang):
         })
         url = "https://translate.googleapis.com/translate_a/single?" + query
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=6) as response:
+        with urllib.request.urlopen(req, timeout=4) as response:
             payload = json.loads(response.read().decode("utf-8"))
         translated = "".join(
             part[0] for part in payload[0] if part and part[0]
@@ -168,6 +244,7 @@ def translate_text(text, source_lang, target_lang):
     except Exception as exc:
         app.logger.warning("google_gtx failed: %s", exc)
 
+    # 3) MyMemory
     try:
         query = urllib.parse.urlencode({
             "q": text,
@@ -175,7 +252,7 @@ def translate_text(text, source_lang, target_lang):
         })
         url = "https://api.mymemory.translated.net/get?" + query
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=8) as response:
+        with urllib.request.urlopen(req, timeout=5) as response:
             payload = json.loads(response.read().decode("utf-8"))
         translated = (
             (payload.get("responseData") or {}).get("translatedText") or ""
@@ -185,8 +262,13 @@ def translate_text(text, source_lang, target_lang):
     except Exception as exc:
         app.logger.warning("mymemory failed: %s", exc)
 
-    return text, "offline_fallback"
+    # 4) Offline lexicon fallback for Arabic -> English
+    if source_lang == "ar" and target_lang == "en":
+        lex_translated = _offline_arabic_translate(text)
+        if lex_translated:
+            return lex_translated, "lexicon_fallback"
 
+    return text, "offline_fallback"
 # =====================================
 # Health check
 # =====================================
