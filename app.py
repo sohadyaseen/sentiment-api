@@ -182,6 +182,17 @@ ARABIC_LEXICON_MAP = {
     "لا أنصح به": "not recommended",
     "عادي": "okay",
     "متوسط": "average",
+    "المنتج بحاجة للتحسين": "needs improvement"
+
+"بحاجة للتحسين": "needs improvement"
+
+"يحتاج تحسين": "needs improvement"
+
+"يحتاج الى تحسين": "needs improvement"
+
+"يحتاج إلى تحسين": "needs improvement"
+
+"بحاجه للتحسين": "needs improvement"
 }
 
 
