@@ -1,12 +1,13 @@
-
 # -*- coding: utf-8 -*-
 
 """
-Smart Sentiment Translator API
-Flask server for C# Windows Forms.
+Smart Sentiment API
+Flask server for C# Windows Forms & Web UI.
 """
 
 import json
+import os
+import re
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -82,7 +83,6 @@ CLASSES = list(MODEL_BUNDLE["classes"])
 # =====================================
 
 def predict_one(raw_text):
-
     cleaned = clean_text_enhanced(raw_text)
 
     predicted_label = str(
@@ -90,22 +90,14 @@ def predict_one(raw_text):
     ).lower()
 
     if hasattr(PIPELINE, "predict_proba"):
-
         probs = PIPELINE.predict_proba([cleaned])[0]
-
     else:
-
         scores = PIPELINE.decision_function([cleaned])
-
         scores = np.asarray(scores).reshape(-1)
-
         if len(scores) == 1 and len(CLASSES) == 2:
             scores = np.array([-scores[0], scores[0]])
-
         scores = scores - np.max(scores)
-
         exp_scores = np.exp(scores)
-
         probs = exp_scores / np.sum(exp_scores)
 
     prob_map = {
@@ -141,18 +133,20 @@ def predict_one(raw_text):
 
 
 # =====================================
-# Translation function
+# Offline Arabic Lexicon Fallback
 # =====================================
 
-import os
-import re
-
 ARABIC_LEXICON_MAP = {
-    "سيء": "bad",
-    "سيئ": "bad",
-    "سيئة": "bad",
-    "سيء جدا": "very bad",
-    "سيئ جدا": "very bad",
+    "انا سعيدة": "I am happy",
+    "أنا سعيدة": "I am happy",
+    "انا سعيد": "I am happy",
+    "أنا سعيد": "I am happy",
+    "سعيد": "happy",
+    "سعيدة": "happy",
+    "فرحان": "happy",
+    "فرحانة": "happy",
+    "مبسوط": "happy",
+    "مبسوطة": "happy",
     "ممتاز": "excellent",
     "ممتاز جدا": "very excellent",
     "ممتازة": "excellent",
@@ -164,15 +158,30 @@ ARABIC_LEXICON_MAP = {
     "جميل": "nice",
     "جميلة": "nice",
     "رهيب": "awesome",
+    "احب": "love",
+    "أحب": "love",
+    "انصح به": "recommended",
+    "أنصح به": "recommended",
+    "انا حزين": "I am sad",
+    "أنا حزين": "I am sad",
+    "انا حزينة": "I am sad",
+    "أنا حزينة": "I am sad",
+    "حزين": "sad",
+    "حزينة": "sad",
+    "سيء": "bad",
+    "سيئ": "bad",
+    "سيئة": "bad",
+    "سيء جدا": "very bad",
+    "سيئ جدا": "very bad",
     "فظيع": "terrible",
     "مقرف": "disgusting",
     "محبط": "disappointing",
-    "عادي": "okay",
-    "متوسط": "average",
-    "انصح به": "recommended",
-    "أنصح به": "recommended",
+    "اكره": "hate",
+    "أكره": "hate",
     "لا انصح به": "not recommended",
     "لا أنصح به": "not recommended",
+    "عادي": "okay",
+    "متوسط": "average",
 }
 
 
@@ -182,21 +191,19 @@ def _offline_arabic_translate(text):
         return ARABIC_LEXICON_MAP[normalized]
 
     tokens = re.findall(r"[\u0600-\u06FF]+|[^\s\u0600-\u06FF]+", normalized)
-    mapped = []
-    for tok in tokens:
-        if tok in ARABIC_LEXICON_MAP:
-            mapped.append(ARABIC_LEXICON_MAP[tok])
-        else:
-            mapped.append(tok)
+    mapped = [ARABIC_LEXICON_MAP.get(tok, tok) for tok in tokens]
     translated = " ".join(mapped).strip()
     return translated if translated != normalized else ""
 
+
+# =====================================
+# Translation function
+# =====================================
 
 def translate_text(text, source_lang, target_lang):
     if source_lang == target_lang:
         return text, "identity"
 
-    # 1) Optional official/custom endpoint via Render Environment Variables
     custom_url = (os.environ.get("TRANSLATE_API_URL") or "").strip()
     if custom_url:
         try:
@@ -223,7 +230,6 @@ def translate_text(text, source_lang, target_lang):
         except Exception as exc:
             app.logger.warning("custom_api failed: %s", exc)
 
-    # 2) Google GTX
     try:
         query = urllib.parse.urlencode({
             "client": "gtx",
@@ -244,7 +250,6 @@ def translate_text(text, source_lang, target_lang):
     except Exception as exc:
         app.logger.warning("google_gtx failed: %s", exc)
 
-    # 3) MyMemory
     try:
         query = urllib.parse.urlencode({
             "q": text,
@@ -262,13 +267,14 @@ def translate_text(text, source_lang, target_lang):
     except Exception as exc:
         app.logger.warning("mymemory failed: %s", exc)
 
-    # 4) Offline lexicon fallback for Arabic -> English
     if source_lang == "ar" and target_lang == "en":
         lex_translated = _offline_arabic_translate(text)
         if lex_translated:
             return lex_translated, "lexicon_fallback"
 
     return text, "offline_fallback"
+
+
 # =====================================
 # Health check
 # =====================================
@@ -276,19 +282,12 @@ def translate_text(text, source_lang, target_lang):
 @app.route("/", methods=["GET"])
 @app.route("/health", methods=["GET"])
 def health_check():
-
     return jsonify({
         "status": "ok",
         "service": "Sentiment Analysis API",
-        "model_name": MODEL_BUNDLE.get(
-            "model_name", ""
-        ),
-        "test_accuracy": float(
-            MODEL_BUNDLE.get("test_accuracy", 0.0)
-        ),
-        "test_macro_f1": float(
-            MODEL_BUNDLE.get("test_macro_f1", 0.0)
-        )
+        "model_name": MODEL_BUNDLE.get("model_name", ""),
+        "test_accuracy": float(MODEL_BUNDLE.get("test_accuracy", 0.0)),
+        "test_macro_f1": float(MODEL_BUNDLE.get("test_macro_f1", 0.0))
     })
 
 
@@ -332,21 +331,15 @@ def predict_endpoint():
 
 @app.route("/predict_batch", methods=["POST"])
 def predict_batch_endpoint():
-
     data = request.get_json(silent=True) or {}
-
     texts = data.get("texts", [])
 
     if not isinstance(texts, list) or len(texts) == 0:
-
         return jsonify({
             "error": "Please provide a non-empty texts list."
         }), 400
 
-    results = [
-        predict_one(str(t))
-        for t in texts
-    ]
+    results = [predict_one(str(t)) for t in texts]
 
     return jsonify({
         "count": len(results),
@@ -360,96 +353,53 @@ def predict_batch_endpoint():
 
 @app.route("/translate_sentiment", methods=["POST"])
 def translate_sentiment_endpoint():
-
     data = request.get_json(silent=True) or {}
 
     text = (data.get("text") or "").strip()
-
-    source_lang = (
-        data.get("source_lang") or "ar"
-    ).strip().lower()
-
-    target_lang = (
-        data.get("target_lang") or "en"
-    ).strip().lower()
+    source_lang = (data.get("source_lang") or "ar").strip().lower()
+    target_lang = (data.get("target_lang") or "en").strip().lower()
 
     if not text:
-
         return jsonify({
             "error": "Please enter a valid text."
         }), 400
 
     if source_lang not in ("ar", "en") or target_lang not in ("ar", "en"):
-
         return jsonify({
             "error": "Supported languages are ar and en."
         }), 400
 
     before = predict_one(text)
-
-    translated_text, engine = translate_text(
-        text,
-        source_lang,
-        target_lang
-    )
-
+    translated_text, engine = translate_text(text, source_lang, target_lang)
     after = predict_one(translated_text)
 
     adjusted = False
-
     if (
         before["sentiment"] != after["sentiment"]
         and before["sentiment"] in ("positive", "negative")
     ):
-
         if target_lang == "en":
-
-            cue = (
-                "Great! "
-                if before["sentiment"] == "positive"
-                else "Unfortunately, "
-            )
-
+            cue = "Great! " if before["sentiment"] == "positive" else "Unfortunately, "
         else:
-
-            cue = (
-                "رائع، "
-                if before["sentiment"] == "positive"
-                else "للأسف، "
-            )
+            cue = "رائع، " if before["sentiment"] == "positive" else "للأسف، "
 
         candidate = cue + translated_text
-
         candidate_pred = predict_one(candidate)
-
         if candidate_pred["sentiment"] == before["sentiment"]:
-
             translated_text = candidate
             after = candidate_pred
             adjusted = True
 
     return jsonify({
-
         "original_text": text,
-
         "source_lang": source_lang,
-
         "target_lang": target_lang,
-
         "translated_text": translated_text,
-
         "engine": engine,
-
         "sentiment_adjusted": adjusted,
-
         "before": before,
-
         "after": after,
-
-        "sentiment_preserved": (
-            before["sentiment"] == after["sentiment"]
-        )
-
+        "sentiment_preserved": (before["sentiment"] == after["sentiment"])
     })
 
 
@@ -458,9 +408,8 @@ def translate_sentiment_endpoint():
 # =====================================
 
 if __name__ == "__main__":
-
     print("====================================")
-    print(" Smart Sentiment Translator API")
+    print(" Smart Sentiment API")
     print(" Server is running...")
     print(" http://127.0.0.1:5000")
     print("====================================")
