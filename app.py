@@ -14,7 +14,6 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -189,7 +188,6 @@ ARABIC_LEXICON_MAP = {
     "يحتاج تحسين": "needs improvement",
     "يحتاج الى تحسين": "needs improvement",
     "يحتاج إلى تحسين": "needs improvement",
-
 }
 
 
@@ -224,8 +222,9 @@ def _offline_arabic_translate(text):
     translated = " ".join(mapped).strip()
     return translated if translated != raw_norm else ""
 
+
 # =====================================
-# Translation function
+# Translation engine
 # =====================================
 
 def translate_text(text, source_lang, target_lang):
@@ -304,7 +303,7 @@ def translate_text(text, source_lang, target_lang):
 
 
 # =====================================
-# Health check
+# Service status
 # =====================================
 
 @app.route("/", methods=["GET"])
@@ -376,7 +375,7 @@ def predict_batch_endpoint():
 
 
 # =====================================
-# Translate and analyze endpoint
+# Text analysis route
 # =====================================
 
 @app.route("/translate_sentiment", methods=["POST"])
