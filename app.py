@@ -183,29 +183,46 @@ ARABIC_LEXICON_MAP = {
     "عادي": "okay",
     "متوسط": "average",
     "المنتج بحاجة للتحسين": "needs improvement"
-
-"بحاجة للتحسين": "needs improvement"
-
-"يحتاج تحسين": "needs improvement"
-
-"يحتاج الى تحسين": "needs improvement"
-
-"يحتاج إلى تحسين": "needs improvement"
-
-"بحاجه للتحسين": "needs improvement"
+""المنتج بحاجة للتحسين": "needs improvement",
+    "المنتج بحاجه للتحسين": "needs improvement",
+    "بحاجة للتحسين": "needs improvement",
+    "بحاجه للتحسين": "needs improvement",
+    "يحتاج تحسين": "needs improvement",
+    "يحتاج الى تحسين": "needs improvement",
+    "يحتاج إلى تحسين": "needs improvement",
 }
 
 
+def _normalize_arabic_for_lexicon(text):
+    normalized = re.sub(r"[إأآا]", "ا", text)
+    normalized = re.sub(r"ى", "ي", normalized)
+    normalized = re.sub(r"ة", "ه", normalized)
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
 def _offline_arabic_translate(text):
-    normalized = re.sub(r"\s+", " ", text.strip())
-    if normalized in ARABIC_LEXICON_MAP:
-        return ARABIC_LEXICON_MAP[normalized]
+    raw_norm = re.sub(r"\s+", " ", text.strip())
+    if raw_norm in ARABIC_LEXICON_MAP:
+        return ARABIC_LEXICON_MAP[raw_norm]
 
-    tokens = re.findall(r"[\u0600-\u06FF]+|[^\s\u0600-\u06FF]+", normalized)
-    mapped = [ARABIC_LEXICON_MAP.get(tok, tok) for tok in tokens]
+    folded_norm = _normalize_arabic_for_lexicon(raw_norm)
+    folded_map = {
+        _normalize_arabic_for_lexicon(k): v
+        for k, v in ARABIC_LEXICON_MAP.items()
+    }
+    if folded_norm in folded_map:
+        return folded_map[folded_norm]
+
+    tokens = re.findall(r"[\u0600-\u06FF]+|[^\s\u0600-\u06FF]+", raw_norm)
+    mapped = [
+        ARABIC_LEXICON_MAP.get(
+            tok,
+            folded_map.get(_normalize_arabic_for_lexicon(tok), tok),
+        )
+        for tok in tokens
+    ]
     translated = " ".join(mapped).strip()
-    return translated if translated != normalized else ""
-
+    return translated if translated != raw_norm else ""
 
 # =====================================
 # Translation function
